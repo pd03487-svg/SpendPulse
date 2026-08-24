@@ -4,7 +4,7 @@ import { useExpense } from '../../context/ExpenseContext'
 import CategoryIcon from '../common/CategoryIcon'
 
 const AVAILABLE_ICONS = [
-  'Home', 'ShoppingCart', 'Utensils', 'Car', 'Zap', 'Film', 'HeartPulse',
+  'Home', 'Landmark', 'CreditCard', 'Banknote', 'ShoppingCart', 'Utensils', 'Car', 'Zap', 'Film', 'HeartPulse',
   'ShoppingBag', 'GraduationCap', 'Plane', 'Repeat', 'Tag', 'Briefcase',
   'Laptop', 'TrendingUp', 'Building', 'Gift', 'PlusCircle', 'Coffee',
   'Smartphone', 'Book', 'Music', 'Dumbbell', 'Shield', 'Smile'

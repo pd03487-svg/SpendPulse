@@ -2,6 +2,10 @@ import React, { createContext, useContext, useState, useEffect, useRef } from 'r
 
 const AgentContext = createContext(null)
 
+const API_BASE = window.location.hostname === 'localhost' && window.location.port === '3000' 
+  ? 'http://localhost:8000' 
+  : ''
+
 export function AgentProvider({ children }) {
   const [tasks, setTasks] = useState([])
   const [activeTask, setActiveTask] = useState(null)
@@ -14,7 +18,9 @@ export function AgentProvider({ children }) {
     default_model: 'auto',
     safety_level: 'balanced',
     headless_browser: true,
-    max_search_results: 5
+    max_search_results: 6,
+    preferred_currency: 'INR',
+    permitted_sources: ['Amazon', 'Flipkart', 'Croma', 'BestBuy']
   })
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [isHistoryOpen, setIsHistoryOpen] = useState(false)
@@ -40,7 +46,9 @@ export function AgentProvider({ children }) {
     }
 
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-    const host = window.location.hostname === 'localhost' ? 'localhost:8000' : window.location.host
+    const host = window.location.hostname === 'localhost' && window.location.port === '3000' 
+      ? 'localhost:8000' 
+      : window.location.host
     const wsUrl = `${protocol}//${host}/api/tasks/${activeTask.id}/ws`
 
     setWsStatus('connecting')
@@ -95,6 +103,10 @@ export function AgentProvider({ children }) {
           }
           break
 
+        case 'requirement_parsed':
+          updated.parsed_constraints = data
+          break
+
         case 'plan_update':
           updated.plan = data.plan
           break
@@ -113,22 +125,18 @@ export function AgentProvider({ children }) {
           }
           break
 
-        case 'source_visited':
-          if (!updated.sources) updated.sources = []
-          const existingSrcIdx = updated.sources.findIndex((s) => s.url === data.url)
-          if (existingSrcIdx >= 0) {
-            const copySources = [...updated.sources]
-            copySources[existingSrcIdx] = data
-            updated.sources = copySources
-          } else {
-            updated.sources = [...updated.sources, data]
-          }
+        case 'sources_update':
+          updated.sources = data.sources
           break
 
-        case 'fact_discovered':
-          if (!updated.facts) updated.facts = []
-          if (!updated.facts.find((f) => f.id === data.id)) {
-            updated.facts = [...updated.facts, data]
+        case 'step_update':
+          if (updated.plan) {
+            const stepIdx = updated.plan.findIndex((s) => s.id === data.id)
+            if (stepIdx >= 0) {
+              const copyPlan = [...updated.plan]
+              copyPlan[stepIdx] = data
+              updated.plan = copyPlan
+            }
           }
           break
 
@@ -137,6 +145,7 @@ export function AgentProvider({ children }) {
           updated.status = 'awaiting_approval'
           break
 
+        case 'final_report':
         case 'report_ready':
           updated.final_report = data
           updated.status = 'completed'
@@ -153,7 +162,7 @@ export function AgentProvider({ children }) {
 
   const fetchTemplates = async () => {
     try {
-      const res = await fetch('http://localhost:8000/api/templates')
+      const res = await fetch(`${API_BASE}/api/templates`)
       if (res.ok) {
         const data = await res.json()
         setTemplates(data)
@@ -165,7 +174,7 @@ export function AgentProvider({ children }) {
 
   const fetchTasks = async () => {
     try {
-      const res = await fetch('http://localhost:8000/api/tasks')
+      const res = await fetch(`${API_BASE}/api/tasks`)
       if (res.ok) {
         const data = await res.json()
         setTasks(data)
@@ -177,7 +186,7 @@ export function AgentProvider({ children }) {
 
   const fetchSettings = async () => {
     try {
-      const res = await fetch('http://localhost:8000/api/settings')
+      const res = await fetch(`${API_BASE}/api/settings`)
       if (res.ok) {
         const data = await res.json()
         setSettings(data)
@@ -189,7 +198,7 @@ export function AgentProvider({ children }) {
 
   const updateSettings = async (newSettings) => {
     try {
-      const res = await fetch('http://localhost:8000/api/settings', {
+      const res = await fetch(`${API_BASE}/api/settings`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newSettings)
@@ -203,88 +212,70 @@ export function AgentProvider({ children }) {
     }
   }
 
-  const createTask = async ({ goal, template_id, safety_level, max_steps, llm_provider, llm_model }) => {
+  const createTask = async (payload) => {
     try {
-      const payload = {
-        goal,
-        template_id: template_id || 'research',
-        safety_level: safety_level || settings.safety_level || 'balanced',
-        max_steps: max_steps || 10,
-        llm_provider: llm_provider || settings.default_provider || 'heuristic',
-        llm_model: llm_model || settings.default_model || 'default',
-        multi_agent_mode: true
-      }
-
-      const res = await fetch('http://localhost:8000/api/tasks', {
+      const res = await fetch(`${API_BASE}/api/tasks`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       })
-
-      if (res.ok) {
-        const data = await res.json()
-        setActiveTask(data)
-        setActiveTab('cockpit')
-        fetchTasks()
-        return data
-      }
+      if (!res.ok) throw new Error('Failed to create task')
+      const newTask = await res.json()
+      setActiveTask(newTask)
+      setActiveTab('cockpit')
+      fetchTasks()
+      return newTask
     } catch (err) {
-      console.error('Error creating task:', err)
+      console.error('Create task error:', err)
       throw err
     }
   }
 
   const stopTask = async (taskId) => {
     try {
-      await fetch(`http://localhost:8000/api/tasks/${taskId}/stop`, { method: 'POST' })
-      if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-        wsRef.current.send(JSON.stringify({ action: 'stop' }))
-      }
-      setActiveTask((prev) => (prev ? { ...prev, status: 'paused' } : prev))
+      await fetch(`${API_BASE}/api/tasks/${taskId}/stop`, { method: 'POST' })
+      setActiveTask((prev) => (prev ? { ...prev, status: 'paused' } : null))
     } catch (err) {
-      console.error('Error stopping task:', err)
+      console.error('Stop task error:', err)
     }
   }
 
-  const resolveApproval = async (requestId, approved, feedback = null) => {
+  const sendApproval = async (requestId, approved, feedback = '') => {
     if (!activeTask) return
     try {
-      await fetch(`http://localhost:8000/api/tasks/${activeTask.id}/approve`, {
+      await fetch(`${API_BASE}/api/tasks/${activeTask.id}/approval`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ request_id: requestId, approved, feedback })
-      })
-
-      if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-        wsRef.current.send(JSON.stringify({
-          action: 'approve',
+        body: JSON.stringify({
           request_id: requestId,
           approved,
           feedback
-        }))
-      }
-
-      setActiveTask((prev) => (prev ? { ...prev, pending_approval: null, status: 'running' } : prev))
+        })
+      })
+      setActiveTask((prev) =>
+        prev
+          ? {
+              ...prev,
+              pending_approval: null,
+              status: approved ? 'running' : 'paused'
+            }
+          : null
+      )
     } catch (err) {
-      console.error('Error resolving approval:', err)
+      console.error('Approval submission error:', err)
     }
   }
 
-  const loadTask = async (taskId) => {
+  const deleteTask = async (taskId) => {
     try {
-      const res = await fetch(`http://localhost:8000/api/tasks/${taskId}`)
-      if (res.ok) {
-        const data = await res.json()
-        setActiveTask(data)
-        setActiveTab(data.final_report ? 'report' : 'cockpit')
+      await fetch(`${API_BASE}/api/tasks/${taskId}`, { method: 'DELETE' })
+      setTasks((prev) => prev.filter((t) => t.id !== taskId))
+      if (activeTask?.id === taskId) {
+        setActiveTask(null)
       }
     } catch (err) {
-      console.error('Error loading task:', err)
+      console.error('Delete task error:', err)
     }
-  }
-
-  const exportReport = async (taskId, format) => {
-    window.open(`http://localhost:8000/api/tasks/${taskId}/export/${format}`, '_blank')
   }
 
   return (
@@ -295,7 +286,6 @@ export function AgentProvider({ children }) {
         setActiveTask,
         templates,
         settings,
-        updateSettings,
         isSettingsOpen,
         setIsSettingsOpen,
         isHistoryOpen,
@@ -305,9 +295,9 @@ export function AgentProvider({ children }) {
         setActiveTab,
         createTask,
         stopTask,
-        resolveApproval,
-        loadTask,
-        exportReport,
+        sendApproval,
+        deleteTask,
+        updateSettings,
         fetchTasks
       }}
     >

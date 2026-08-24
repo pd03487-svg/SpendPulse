@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import Sidebar from './Sidebar'
 import Header from './Header'
+import MobileBottomNav from './MobileBottomNav'
 import TransactionModal from '../modals/TransactionModal'
 import CategoryModal from '../modals/CategoryModal'
 import InstallAppModal from '../modals/InstallAppModal'
@@ -36,7 +37,7 @@ export default function DashboardLayout() {
 
   return (
     <div className="app-layout">
-      {/* Sidebar Navigation */}
+      {/* Sidebar Navigation (Desktop & Drawer) */}
       <Sidebar
         collapsed={collapsed}
         setCollapsed={setCollapsed}
@@ -64,6 +65,9 @@ export default function DashboardLayout() {
             }}
           />
         </main>
+
+        {/* Mobile Phone Bottom Tab Bar */}
+        <MobileBottomNav onOpenAddModal={handleOpenAddModal} />
       </div>
 
       {/* Global Transaction Modal */}
@@ -90,3 +94,4 @@ export default function DashboardLayout() {
     </div>
   )
 }
+

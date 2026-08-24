@@ -10,7 +10,9 @@ import {
   Save,
   Cpu,
   Globe,
-  Sliders
+  Sliders,
+  DollarSign,
+  Scale
 } from 'lucide-react'
 
 export default function SettingsModal() {
@@ -36,7 +38,7 @@ export default function SettingsModal() {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
-      <div className="relative w-full max-w-lg rounded-3xl bg-[#0f172a] border border-slate-700 p-6 sm:p-8 shadow-2xl space-y-6">
+      <div className="relative w-full max-w-lg rounded-3xl bg-[#0f172a] border border-slate-700 p-6 sm:p-8 shadow-2xl space-y-6 max-h-[90vh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -44,8 +46,8 @@ export default function SettingsModal() {
               <Settings className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-white">BrowserMind Agent Settings</h3>
-              <p className="text-xs text-slate-400">LLM Provider Keys & Automation Rules</p>
+              <h3 className="text-lg font-bold text-white">SmartCart AI Settings</h3>
+              <p className="text-xs text-slate-400">LLM Provider Keys, Scoring Weights & Browser Mode</p>
             </div>
           </div>
           <button
@@ -60,15 +62,15 @@ export default function SettingsModal() {
           {/* OpenAI Key */}
           <div className="space-y-1.5">
             <label className="text-slate-300 font-semibold flex items-center gap-1.5">
-              <Key className="w-3.5 h-3.5 text-emerald-400" />
-              OpenAI API Key
+              <Key className="w-3.5 h-3.5 text-indigo-400" />
+              OpenAI API Key (Optional)
             </label>
             <input
               type="password"
+              placeholder="sk-..."
               value={formData.openai_api_key || ''}
               onChange={(e) => setFormData({ ...formData, openai_api_key: e.target.value })}
-              placeholder="sk-..."
-              className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-200 focus:outline-none focus:border-indigo-500 font-mono text-[11px]"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 font-mono"
             />
           </div>
 
@@ -76,96 +78,76 @@ export default function SettingsModal() {
           <div className="space-y-1.5">
             <label className="text-slate-300 font-semibold flex items-center gap-1.5">
               <Key className="w-3.5 h-3.5 text-cyan-400" />
-              Google Gemini API Key
+              Google Gemini API Key (Optional)
             </label>
             <input
               type="password"
+              placeholder="AIzaSy..."
               value={formData.gemini_api_key || ''}
               onChange={(e) => setFormData({ ...formData, gemini_api_key: e.target.value })}
-              placeholder="AIza..."
-              className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-200 focus:outline-none focus:border-indigo-500 font-mono text-[11px]"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 font-mono"
             />
           </div>
 
-          {/* Anthropic Key */}
+          {/* Currency */}
           <div className="space-y-1.5">
             <label className="text-slate-300 font-semibold flex items-center gap-1.5">
-              <Key className="w-3.5 h-3.5 text-amber-400" />
-              Anthropic Claude API Key
+              <DollarSign className="w-3.5 h-3.5 text-emerald-400" />
+              Default Pricing Currency
             </label>
-            <input
-              type="password"
-              value={formData.anthropic_api_key || ''}
-              onChange={(e) => setFormData({ ...formData, anthropic_api_key: e.target.value })}
-              placeholder="sk-ant-..."
-              className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-200 focus:outline-none focus:border-indigo-500 font-mono text-[11px]"
-            />
+            <select
+              value={formData.preferred_currency || 'INR'}
+              onChange={(e) => setFormData({ ...formData, preferred_currency: e.target.value })}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-indigo-500"
+            >
+              <option value="INR">₹ INR (Indian Rupee)</option>
+              <option value="USD">$ USD (US Dollar)</option>
+              <option value="EUR">€ EUR (Euro)</option>
+            </select>
           </div>
 
-          {/* Default Engine */}
-          <div className="grid grid-cols-2 gap-3 pt-2">
-            <div className="space-y-1.5">
-              <label className="text-slate-300 font-semibold">Default Reasoning Engine</label>
-              <select
-                value={formData.default_provider}
-                onChange={(e) => setFormData({ ...formData, default_provider: e.target.value })}
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-indigo-500"
-              >
-                <option value="heuristic">Built-in Autonomous Engine</option>
-                <option value="openai">OpenAI</option>
-                <option value="gemini">Google Gemini</option>
-                <option value="anthropic">Anthropic Claude</option>
-              </select>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-slate-300 font-semibold">Default Safety Mode</label>
-              <select
-                value={formData.safety_level}
-                onChange={(e) => setFormData({ ...formData, safety_level: e.target.value })}
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-indigo-500"
-              >
-                <option value="balanced">Balanced</option>
-                <option value="strict">Strict</option>
-                <option value="autonomous">Autonomous</option>
-              </select>
-            </div>
+          {/* LLM Engine */}
+          <div className="space-y-1.5">
+            <label className="text-slate-300 font-semibold flex items-center gap-1.5">
+              <Cpu className="w-3.5 h-3.5 text-indigo-400" />
+              Default Reasoning Engine
+            </label>
+            <select
+              value={formData.default_provider || 'heuristic'}
+              onChange={(e) => setFormData({ ...formData, default_provider: e.target.value })}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-indigo-500"
+            >
+              <option value="heuristic">SmartCart Heuristic / Neural Engine (Fast & Free)</option>
+              <option value="openai">OpenAI (GPT-4o / GPT-4o-mini)</option>
+              <option value="gemini">Google Gemini 1.5 Pro</option>
+              <option value="ollama">Local Ollama</option>
+            </select>
           </div>
 
-          {/* Browser Headless mode */}
-          <div className="pt-2 flex items-center justify-between p-3 rounded-xl bg-slate-900/60 border border-slate-800">
-            <div className="flex items-center gap-2">
-              <Eye className="w-4 h-4 text-indigo-400" />
-              <div>
-                <span className="font-semibold text-slate-200 block">Headless Browser Mode</span>
-                <span className="text-[10px] text-slate-400">Stream screenshots in background</span>
-              </div>
+          {/* Browser Mode */}
+          <div className="flex items-center justify-between p-3 rounded-2xl bg-slate-900 border border-slate-700">
+            <div>
+              <span className="text-slate-200 font-semibold block">Headless Playwright Automation</span>
+              <span className="text-[11px] text-slate-400">Run browser in background with screenshot streaming</span>
             </div>
             <input
               type="checkbox"
-              checked={formData.headless_browser}
+              checked={formData.headless_browser !== false}
               onChange={(e) => setFormData({ ...formData, headless_browser: e.target.checked })}
-              className="accent-indigo-500 w-4 h-4 cursor-pointer"
+              className="w-4 h-4 accent-indigo-500 rounded"
             />
           </div>
 
-          {/* Submit */}
-          <div className="pt-4 flex items-center justify-end gap-3">
-            <button
-              type="button"
-              onClick={() => setIsSettingsOpen(false)}
-              className="px-4 py-2.5 rounded-xl text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-colors font-semibold"
-            >
-              Cancel
-            </button>
+          {/* Save Button */}
+          <div className="pt-3">
             <button
               type="submit"
-              className="flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/30 transition-all active:scale-95"
+              className="w-full py-3 rounded-2xl font-bold text-white bg-indigo-600 hover:bg-indigo-500 active:scale-98 transition-all flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/30"
             >
               {saved ? (
                 <>
                   <Check className="w-4 h-4 text-emerald-400" />
-                  <span>Saved!</span>
+                  <span>Settings Saved</span>
                 </>
               ) : (
                 <>

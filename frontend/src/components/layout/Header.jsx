@@ -36,18 +36,20 @@ export default function Header({ onOpenAddModal, onOpenInstallModal, onToggleMob
 
   return (
     <header
+      className="app-header"
       style={{
-        height: 'var(--header-height)',
+        height: 'calc(var(--header-height) + env(safe-area-inset-top, 0px))',
+        paddingTop: 'env(safe-area-inset-top, 0px)',
         backgroundColor: 'var(--bg-secondary)',
         borderBottom: '1px solid var(--border-subtle)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        padding: isMobile ? '0 1rem' : '0 2rem',
+        paddingLeft: isMobile ? '1rem' : '2rem',
+        paddingRight: isMobile ? '1rem' : '2rem',
         position: 'sticky',
         top: 0,
         zIndex: 40,
-        backdropFilter: 'blur(10px)',
       }}
     >
       {/* Title & Mobile Toggle */}
@@ -100,8 +102,8 @@ export default function Header({ onOpenAddModal, onOpenInstallModal, onToggleMob
                 top: '120%',
                 right: 0,
                 width: 200,
-                backgroundColor: 'var(--bg-elevated)',
-                border: '1px solid var(--border-medium)',
+                backgroundColor: 'var(--bg-secondary)',
+                border: '1px solid var(--border-subtle)',
                 borderRadius: 'var(--radius-md)',
                 boxShadow: 'var(--shadow-lg)',
                 padding: '0.5rem',
@@ -171,8 +173,8 @@ export default function Header({ onOpenAddModal, onOpenInstallModal, onToggleMob
                 top: '120%',
                 right: 0,
                 width: 300,
-                backgroundColor: 'var(--bg-elevated)',
-                border: '1px solid var(--border-medium)',
+                backgroundColor: 'var(--bg-secondary)',
+                border: '1px solid var(--border-subtle)',
                 borderRadius: 'var(--radius-lg)',
                 boxShadow: 'var(--shadow-xl)',
                 padding: '0.75rem',
@@ -226,24 +228,6 @@ export default function Header({ onOpenAddModal, onOpenInstallModal, onToggleMob
           title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
         >
           {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-        </button>
-
-        {/* Install on Device CTA */}
-        <button
-          onClick={onOpenInstallModal}
-          className="btn btn-secondary btn-sm"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.4rem',
-            fontWeight: 600,
-            borderColor: 'rgba(99, 102, 241, 0.4)',
-            backgroundColor: 'var(--primary-light)',
-          }}
-          title="Install on Mobile / PC"
-        >
-          <TrendingUp size={14} color="var(--primary)" />
-          <span>Install App</span>
         </button>
 
         {/* Quick Add Income / Expense */}

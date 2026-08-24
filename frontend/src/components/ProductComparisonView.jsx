@@ -17,235 +17,267 @@ import {
   Layers,
   Check,
   Sliders,
-  Filter
+  Filter,
+  TrendingDown,
+  Info
 } from 'lucide-react'
 
-export default function ProductComparisonView({ comparedProducts }) {
+export default function ProductComparisonView({ comparedProducts = [], bestOverall, bestValue, bestAlt }) {
   const [filterQuery, setFilterQuery] = useState('')
+  const [sortBy, setSortBy] = useState('score') // score, price_asc, rating
+  const [selectedProduct, setSelectedProduct] = useState(null)
 
   if (!comparedProducts || comparedProducts.length === 0) return null
 
-  const filteredProducts = comparedProducts.filter((p) =>
-    p.name.toLowerCase().includes(filterQuery.toLowerCase())
-  )
+  // Sort & Filter
+  const filtered = comparedProducts
+    .filter((p) => (p.name || '').toLowerCase().includes(filterQuery.toLowerCase()))
+    .sort((a, b) => {
+      if (sortBy === 'score') return (b.score || 0) - (a.score || 0)
+      if (sortBy === 'price_asc') return (a.price_numeric || 0) - (b.price_numeric || 0)
+      if (sortBy === 'rating') return (b.rating || 0) - (a.rating || 0)
+      return 0
+    })
 
   // Extract all distinct spec keys
   const allSpecKeys = Array.from(
     new Set(comparedProducts.flatMap((p) => Object.keys(p.specs || {})))
   )
 
+  const getBadgeStyle = (badge) => {
+    switch (badge) {
+      case 'Best Overall':
+        return 'bg-gradient-to-r from-amber-500/20 to-yellow-500/20 text-amber-300 border-amber-500/40 shadow-amber-500/10'
+      case 'Best Value':
+        return 'bg-gradient-to-r from-emerald-500/20 to-teal-500/20 text-emerald-300 border-emerald-500/40 shadow-emerald-500/10'
+      case 'High Performance Alternative':
+      case 'Top Contender':
+        return 'bg-gradient-to-r from-indigo-500/20 to-cyan-500/20 text-indigo-300 border-indigo-500/40 shadow-indigo-500/10'
+      default:
+        return 'bg-slate-800 text-slate-300 border-slate-700'
+    }
+  }
+
   return (
-    <section className="space-y-6 animate-fade-in">
+    <section className="space-y-8 animate-fade-in">
       {/* Section Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-slate-800">
         <div>
           <h3 className="text-xl font-extrabold text-white flex items-center gap-2.5">
             <Scale className="w-6 h-6 text-indigo-400" />
-            Top Matching Products & Side-by-Side Comparison Hub
+            Top Recommendations & Side-by-Side Comparison Hub
           </h3>
           <p className="text-xs text-slate-400 mt-1">
-            Evaluated against your parameters, ranked by battery life, performance, value, and verified buying links.
+            Evaluated against your parameters, ranked with 5-factor weighted scoring, and backed by verified seller links.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-slate-900 border border-slate-800 text-xs">
+            <Filter className="w-3.5 h-3.5 text-slate-400" />
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="bg-transparent text-white focus:outline-none cursor-pointer"
+            >
+              <option value="score" className="bg-slate-900">Sort by: AI Match Score</option>
+              <option value="price_asc" className="bg-slate-900">Sort by: Price (Lowest First)</option>
+              <option value="rating" className="bg-slate-900">Sort by: User Rating</option>
+            </select>
+          </div>
+
           <span className="px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-            {comparedProducts.length} Top Models Ranked
+            {comparedProducts.length} Models Ranked
           </span>
         </div>
       </div>
 
-      {/* Side-by-Side Product Cards Grid */}
+      {/* Top Contender Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {filteredProducts.map((prod, idx) => {
-          const isWinner = idx === 0
-
+        {filtered.map((p, idx) => {
+          const breakdown = p.score_breakdown
           return (
             <div
-              key={prod.id || idx}
-              className={`rounded-3xl p-5 sm:p-6 border transition-all flex flex-col justify-between relative group ${
-                isWinner
-                  ? 'bg-gradient-to-b from-indigo-950/70 via-slate-900/90 to-slate-950/95 border-indigo-500/80 shadow-2xl shadow-indigo-500/15 ring-1 ring-indigo-500/40'
-                  : 'glass-panel border-slate-800 hover:border-slate-700 bg-slate-900/50'
+              key={p.id || idx}
+              className={`glass-panel p-5 rounded-3xl border flex flex-col justify-between transition-all hover:scale-[1.01] ${
+                p.badge === 'Best Overall'
+                  ? 'border-amber-500/50 bg-gradient-to-b from-amber-500/5 via-slate-900/60 to-slate-900/90 shadow-xl shadow-amber-500/10'
+                  : p.badge === 'Best Value'
+                  ? 'border-emerald-500/50 bg-gradient-to-b from-emerald-500/5 via-slate-900/60 to-slate-900/90 shadow-xl shadow-emerald-500/10'
+                  : 'border-slate-800 hover:border-slate-700'
               }`}
             >
-              {/* Award Badge Pill */}
-              {prod.badge && (
-                <div className="mb-3.5">
+              <div className="space-y-4">
+                {/* Header Badge & Score */}
+                <div className="flex items-center justify-between">
                   <span
-                    className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-black tracking-wide uppercase ${
-                      isWinner
-                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm'
-                        : 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/25'
-                    }`}
+                    className={`px-3 py-1 rounded-full text-xs font-extrabold tracking-wide uppercase border shadow-sm ${getBadgeStyle(
+                      p.badge
+                    )}`}
                   >
-                    {prod.badge}
+                    {p.badge || 'Recommended Option'}
                   </span>
-                </div>
-              )}
-
-              <div>
-                {/* Product Title & Rating */}
-                <div className="flex items-start justify-between gap-2 mb-2.5">
-                  <h4 className="text-base sm:text-lg font-black text-white leading-snug group-hover:text-indigo-300 transition-colors">
-                    {prod.name}
-                  </h4>
-                  <div className="flex items-center gap-1 text-xs font-mono font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-lg border border-amber-500/20 shrink-0">
-                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                    <span>{prod.rating || 4.7}</span>
+                  <div className="flex items-center gap-1 bg-slate-900/90 px-2.5 py-1 rounded-xl border border-slate-700">
+                    <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+                    <span className="text-xs font-bold text-white font-mono">{p.score}/10</span>
                   </div>
                 </div>
 
-                {/* Price Tag Block */}
-                <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-850 my-3.5 space-y-1">
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-2xl font-black text-emerald-400 font-mono">
-                      {prod.price_inr}
+                {/* Title and Price */}
+                <div>
+                  <h4 className="text-base font-bold text-white leading-snug line-clamp-2">
+                    {p.name}
+                  </h4>
+                  <div className="mt-2 flex items-baseline gap-2">
+                    <span className="text-2xl font-black text-emerald-400 font-mono tracking-tight">
+                      {p.price_inr}
                     </span>
-                    {prod.original_price_inr && prod.original_price_inr !== prod.price_inr && (
+                    {p.original_price_inr && (
                       <span className="text-xs text-slate-500 line-through font-mono">
-                        {prod.original_price_inr}
+                        {p.original_price_inr}
+                      </span>
+                    )}
+                    {p.discount && (
+                      <span className="text-xs font-bold text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded-md border border-rose-500/20">
+                        {p.discount}
                       </span>
                     )}
                   </div>
-                  <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1">
-                    <span className="text-slate-300 font-medium">Store: {prod.best_store}</span>
-                    {prod.discount && (
-                      <span className="text-emerald-400 font-bold">{prod.discount}</span>
-                    )}
-                  </div>
                 </div>
 
-                {/* Specifications Key-Value List */}
-                <div className="space-y-2 mb-4 text-xs">
-                  <h5 className="font-bold text-slate-400 text-[10px] uppercase tracking-wider">
-                    Core Specifications
-                  </h5>
-                  <div className="p-3.5 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-2 font-sans">
-                    {Object.entries(prod.specs || {}).map(([k, v]) => (
-                      <div key={k} className="flex justify-between gap-2 text-[11px]">
-                        <span className="text-slate-400 shrink-0 font-medium">{k}:</span>
-                        <span className="text-slate-200 font-medium text-right truncate">
-                          {v}
-                        </span>
+                {/* 5-Factor Score Radar / Metric Bars */}
+                {breakdown && (
+                  <div className="p-3 rounded-2xl bg-slate-950/60 border border-slate-800/80 space-y-2 text-[11px]">
+                    <div className="flex justify-between text-slate-400 font-semibold">
+                      <span>Score Breakdown</span>
+                      <span className="text-indigo-400 font-mono">{breakdown.overall_score}/10</span>
+                    </div>
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-slate-300">
+                        <span>Requirement Match (40%)</span>
+                        <span className="font-mono text-indigo-300">{breakdown.requirement_match_score}/10</span>
+                      </div>
+                      <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                        <div className="bg-indigo-500 h-full rounded-full" style={{ width: `${breakdown.requirement_match_score * 10}%` }} />
+                      </div>
+
+                      <div className="flex items-center justify-between text-slate-300">
+                        <span>Value / Price (25%)</span>
+                        <span className="font-mono text-emerald-300">{breakdown.value_price_score}/10</span>
+                      </div>
+                      <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                        <div className="bg-emerald-500 h-full rounded-full" style={{ width: `${breakdown.value_price_score * 10}%` }} />
+                      </div>
+
+                      <div className="flex items-center justify-between text-slate-300">
+                        <span>Technical Specs (20%)</span>
+                        <span className="font-mono text-cyan-300">{breakdown.technical_specs_score}/10</span>
+                      </div>
+                      <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                        <div className="bg-cyan-500 h-full rounded-full" style={{ width: `${breakdown.technical_specs_score * 10}%` }} />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Key Specs Pill List */}
+                <div className="space-y-1.5 text-xs text-slate-300">
+                  {Object.entries(p.specs || {})
+                    .slice(0, 4)
+                    .map(([key, val]) => (
+                      <div key={key} className="flex items-start justify-between gap-2 py-0.5 border-b border-slate-800/40">
+                        <span className="text-slate-400 font-medium shrink-0">{key}:</span>
+                        <span className="text-right text-slate-200 truncate font-mono text-[11px]">{val}</span>
                       </div>
                     ))}
-                  </div>
                 </div>
 
-                {/* Pros & Cons Preview */}
-                {prod.pros && prod.pros.length > 0 && (
-                  <div className="space-y-1.5 mb-4 text-[11px]">
-                    <div className="text-emerald-400 font-semibold flex items-start gap-1.5 leading-snug">
-                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                      <span>{prod.pros[0]}</span>
-                    </div>
-                    {prod.cons && prod.cons.length > 0 && (
-                      <div className="text-rose-400/90 font-medium flex items-start gap-1.5 leading-snug">
-                        <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                        <span>{prod.cons[0]}</span>
-                      </div>
-                    )}
-                  </div>
+                {/* AI Rationale */}
+                {p.why_recommended && (
+                  <p className="text-xs text-slate-400 italic bg-slate-900/40 p-2.5 rounded-xl border border-slate-800/60 leading-relaxed">
+                    💡 {p.why_recommended}
+                  </p>
                 )}
               </div>
 
-              {/* Direct Buying Link Button */}
-              <a
-                href={prod.best_buy_url || `https://www.amazon.com/s?k=${encodeURIComponent(prod.name)}`}
-                target="_blank"
-                rel="noreferrer"
-                className={`w-full mt-2 flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs font-bold text-white transition-all transform active:scale-95 shadow-md ${
-                  isWinner
-                    ? 'bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-600 hover:opacity-95 shadow-emerald-600/30'
-                    : 'bg-gradient-to-r from-indigo-600 to-violet-600 hover:opacity-90 text-white shadow-indigo-600/20'
-                }`}
-              >
-                <ShoppingCart className="w-4 h-4" />
-                <span>Buy {prod.name.split(' ')[0]} on {prod.best_store.split('/')[0].trim()}</span>
-                <ExternalLink className="w-3.5 h-3.5 ml-1" />
-              </a>
+              {/* Direct Store Buy Button */}
+              <div className="mt-5 pt-4 border-t border-slate-800 flex items-center justify-between gap-3">
+                <span className="text-[11px] text-slate-400 font-mono">
+                  Sold on: <strong className="text-white">{p.best_store || 'Amazon'}</strong>
+                </span>
+
+                <a
+                  href={p.best_buy_url || `https://www.amazon.in/s?k=${encodeURIComponent(p.name)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-500 shadow-md shadow-indigo-600/20 active:scale-95 transition-all"
+                >
+                  <ShoppingCart className="w-3.5 h-3.5" />
+                  <span>View Offer</span>
+                  <ExternalLink className="w-3 h-3 ml-0.5" />
+                </a>
+              </div>
             </div>
           )
         })}
       </div>
 
-      {/* Feature-by-Feature Specification Comparison Table */}
-      {allSpecKeys.length > 0 && (
-        <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-4">
-          <div className="flex items-center justify-between">
-            <h4 className="font-bold text-base text-white flex items-center gap-2">
-              <Layers className="w-5 h-5 text-cyan-400" />
-              Side-by-Side Specification Comparison Table
-            </h4>
-            <span className="text-xs text-slate-400">Comparing {comparedProducts.length} models</span>
-          </div>
-
-          <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-950/80">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="bg-slate-900 border-b border-slate-800 text-slate-300 font-bold">
-                  <th className="py-3.5 px-4">Feature / Specification</th>
-                  {comparedProducts.map((p, idx) => (
-                    <th key={idx} className="py-3.5 px-4 text-indigo-300 font-mono uppercase">
-                      {p.name}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/60 font-sans">
-                <tr className="hover:bg-slate-900/40 transition-colors">
-                  <td className="py-3.5 px-4 font-bold text-emerald-400">Price & Discount</td>
-                  {comparedProducts.map((p, idx) => (
-                    <td key={idx} className="py-3.5 px-4 text-emerald-400 font-mono font-bold">
-                      {p.price_inr} <span className="text-[10px] text-slate-400 font-normal">({p.discount || 'Standard'})</span>
-                    </td>
-                  ))}
-                </tr>
-
-                <tr className="hover:bg-slate-900/40 transition-colors">
-                  <td className="py-3.5 px-4 font-bold text-slate-200">Best Store Destination</td>
-                  {comparedProducts.map((p, idx) => (
-                    <td key={idx} className="py-3.5 px-4 text-slate-300">
-                      <a
-                        href={p.best_buy_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-indigo-400 hover:text-indigo-300 font-semibold underline flex items-center gap-1"
-                      >
-                        {p.best_store} <ExternalLink className="w-3 h-3 inline" />
-                      </a>
-                    </td>
-                  ))}
-                </tr>
-
-                {allSpecKeys.map((specKey) => (
-                  <tr key={specKey} className="hover:bg-slate-900/40 transition-colors">
-                    <td className="py-3.5 px-4 font-semibold text-slate-200">{specKey}</td>
-                    {comparedProducts.map((p, idx) => (
-                      <td key={idx} className="py-3.5 px-4 text-slate-300 font-mono text-[11px]">
-                        {p.specs?.[specKey] || 'Supported'}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-
-                <tr className="hover:bg-slate-900/40 transition-colors">
-                  <td className="py-3.5 px-4 font-bold text-amber-400">Category Award</td>
-                  {comparedProducts.map((p, idx) => (
-                    <td key={idx} className="py-3.5 px-4">
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-300 border border-amber-500/20">
-                        {p.badge || 'Contender'}
-                      </span>
-                    </td>
-                  ))}
-                </tr>
-              </tbody>
-            </table>
-          </div>
+      {/* Side-by-Side Comprehensive Spec Matrix */}
+      <div className="glass-panel p-5 rounded-3xl border border-slate-800 space-y-4">
+        <div className="flex items-center justify-between">
+          <h4 className="text-sm font-bold text-white flex items-center gap-2">
+            <Sliders className="w-4 h-4 text-cyan-400" />
+            Side-by-Side Specification Matrix
+          </h4>
+          <span className="text-xs text-slate-500 font-mono">
+            {allSpecKeys.length} Technical Attributes Compared
+          </span>
         </div>
-      )}
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr className="border-b border-slate-800 text-slate-400 font-bold uppercase tracking-wider">
+                <th className="p-3 w-1/4">Specification</th>
+                {comparedProducts.map((p, i) => (
+                  <th key={i} className="p-3 min-w-[200px] text-slate-200">
+                    {p.name.slice(0, 35)}...
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-800/60">
+              <tr className="bg-slate-900/30">
+                <td className="p-3 font-semibold text-emerald-400">Verified Price</td>
+                {comparedProducts.map((p, i) => (
+                  <td key={i} className="p-3 font-mono font-bold text-emerald-400 text-sm">
+                    {p.price_inr}
+                  </td>
+                ))}
+              </tr>
+              <tr className="bg-slate-900/20">
+                <td className="p-3 font-semibold text-amber-400">AI Match Score</td>
+                {comparedProducts.map((p, i) => (
+                  <td key={i} className="p-3 font-mono font-bold text-amber-300">
+                    {p.score}/10 ({p.badge})
+                  </td>
+                ))}
+              </tr>
+              {allSpecKeys.map((key) => (
+                <tr key={key} className="hover:bg-slate-900/40 transition-colors">
+                  <td className="p-3 font-medium text-slate-400">{key}</td>
+                  {comparedProducts.map((p, i) => (
+                    <td key={i} className="p-3 text-slate-200 font-mono text-[11px]">
+                      {p.specs[key] || '—'}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
     </section>
   )
 }

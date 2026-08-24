@@ -1,5 +1,7 @@
-from app.routers.tasks import router as tasks_router
-from app.routers.templates import router as templates_router
-from app.routers.settings import router as settings_router
+from .transactions import router as transactions_router
+from .categories import router as categories_router
+from .analytics import router as analytics_router
+from .reports import router as reports_router
 
-__all__ = ["tasks_router", "templates_router", "settings_router"]
+__all__ = ["transactions_router", "categories_router", "analytics_router", "reports_router"]
+

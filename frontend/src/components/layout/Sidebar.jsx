@@ -66,11 +66,13 @@ export default function Sidebar({ collapsed, setCollapsed, onOpenAddModal, onOpe
         {/* Brand Logo Header */}
         <div
           style={{
-            height: 'var(--header-height)',
+            height: 'calc(var(--header-height) + env(safe-area-inset-top, 0px))',
+            paddingTop: 'env(safe-area-inset-top, 0px)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: (collapsed && !isMobile) ? 'center' : 'space-between',
-            padding: (collapsed && !isMobile) ? '0' : '0 1.25rem',
+            paddingLeft: (collapsed && !isMobile) ? '0' : '1.25rem',
+            paddingRight: (collapsed && !isMobile) ? '0' : '1.25rem',
             borderBottom: '1px solid var(--border-subtle)',
           }}
         >
@@ -80,12 +82,12 @@ export default function Sidebar({ collapsed, setCollapsed, onOpenAddModal, onOpe
                 width: 38,
                 height: 38,
                 borderRadius: 'var(--radius-md)',
-                background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #ec4899 100%)',
+                background: 'linear-gradient(135deg, #007AFF 0%, #5AC8FA 100%)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 color: '#ffffff',
-                boxShadow: 'var(--shadow-glow-primary)',
+                boxShadow: 'var(--shadow-md)',
                 flexShrink: 0,
               }}
             >
@@ -98,9 +100,7 @@ export default function Sidebar({ collapsed, setCollapsed, onOpenAddModal, onOpe
                     fontSize: '1.15rem',
                     fontWeight: 800,
                     letterSpacing: '-0.02em',
-                    background: 'linear-gradient(to right, #f8fafc, #94a3b8)',
-                    WebkitBackgroundClip: 'text',
-                    WebkitTextFillColor: 'transparent',
+                    color: 'var(--text-primary)',
                   }}
                 >
                   SpendPulse
@@ -204,47 +204,9 @@ export default function Sidebar({ collapsed, setCollapsed, onOpenAddModal, onOpe
           })}
         </nav>
 
-        {/* Install App CTA */}
-        {(!collapsed || isMobile) && (
-          <div style={{ padding: '0 0.75rem 0.5rem 0.75rem' }}>
-            <button
-              onClick={() => {
-                onOpenInstallModal()
-                if (isMobile) onCloseMobile()
-              }}
-              className="btn btn-secondary btn-sm"
-              style={{
-                width: '100%',
-                padding: '0.55rem',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.45rem',
-                borderRadius: 'var(--radius-md)',
-                border: '1px solid rgba(99, 102, 241, 0.3)',
-                backgroundColor: 'var(--primary-light)',
-                color: 'var(--text-primary)',
-                fontWeight: 600,
-                fontSize: '0.8rem',
-              }}
-            >
-              <TrendingUp size={14} color="var(--primary)" />
-              <span>📲 Install on Device</span>
-            </button>
-          </div>
-        )}
-
         {/* Footer Toggle / Status */}
         {collapsed && !isMobile && (
           <div style={{ padding: '0.75rem 0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
-            <button
-              onClick={onOpenInstallModal}
-              className="btn-icon"
-              title="Install App"
-              style={{ width: 32, height: 32, color: 'var(--primary)' }}
-            >
-              <TrendingUp size={16} />
-            </button>
             <button
               onClick={() => setCollapsed(false)}
               className="btn-icon"

@@ -1,115 +1,121 @@
-# 🧭 BrowserMind — Autonomous AI Browser Agent
+# 💳 SpendPulse — Monthly Expense & Budget Tracking Platform
 
-> **Autonomous AI Browser Agent for Intelligent Web Navigation, Research & Task Execution**
-
-BrowserMind is an AI-powered autonomous browser agent that understands a user's high-level goal, breaks it into smaller tasks, controls a web browser, gathers and analyzes information, verifies important findings across sources, and produces a final verified report. Unlike a conventional chatbot, the system is designed to decide what browser actions are needed rather than requiring the user to provide every step.
+> **Modern, offline-first personal and business expense tracking, category budgeting, visual analytics, and 1-click PDF statement generation.**
 
 ---
 
-## 🌟 Core Workflow
+## 🌟 Overview
 
-```
-USER TASK → UNDERSTAND GOAL → PLAN → BROWSE → OBSERVE → REASON → VERIFY → NEXT ACTION → COMPLETE → FINAL RESULT
-```
+**SpendPulse** is a high-performance, full-featured financial tracker engineered for web, mobile browsers, and Android PWA / APK deployment. It combines zero-latency client state management with an offline-first hybrid architecture, real-time category budget watchers, interactive financial charts, and professional PDF/CSV export capabilities.
 
 ---
 
 ## 🚀 Key Features
 
-1. **Natural-Language Task Input**: Accepts complex high-level goals instead of rigid, low-level commands.
-2. **Autonomous Multi-Agent Planning**: Decomposes goals into a dynamic DAG/step plan across specialized agents (Planner 🧠, Researcher 🌐, Verifier ⚖️, Reporter 📝).
-3. **Browser Automation Layer**: Real Playwright Chromium integration with headless/headed execution, scrolling, typing, clicking, and live base64 viewport streaming.
-4. **Web Information Extraction**: Collects structured text, tables, deep links, and metadata.
-5. **Multi-Source Fact Verification**: Cross-checks facts across independent sources, detects conflicting claims, and computes Evidence Confidence Scores (0-100%).
-6. **Task & Vector Memory**: In-memory TF-IDF semantic vector embeddings, visited domains audit log, and entity key-value store.
-7. **Human-in-the-Loop Safety Layer**: Intercepts high-risk or sensitive actions (payments, logins, mutations) with real-time approval modals and user steering.
-8. **Final Report Studio**: Multi-format reporting (Executive Summary, Comparative Matrix, Conflicting Claims, Verified Citations, 1-Click PDF, Markdown, JSON exports).
-9. **7 Pre-Configured Use Case Templates**:
-   - 🔬 Technical Research Agent (IoT, frameworks, platform comparisons)
-   - 🛍️ Shopping & Product Research (laptops, gear, price & spec matrix)
-   - 💼 Job Market & Career Research (roles, requirements, compensation)
-   - 🎓 Academic & Literature Research (arXiv papers, literature, citations)
-   - 🐙 GitHub & Open-Source Research (repositories, architecture, stars)
-   - ✈️ Travel & Itinerary Research (destinations, itineraries, hotels)
-   - 📊 Competitive Intelligence (competitors, pricing, market moves)
+- **📊 Real-Time Financial Overview**:
+  - Net Balance, Monthly Income, Monthly Expenses, and Savings Rate (%)
+  - Net Cashflow Interactive Area Chart
+  - Quick 3-Second Inline Transaction Entry
+  - Top Spending Categories Donut Breakdown
+  - Exceeded Budget Alert Banners with instant navigation
+
+- **🎯 Category-Wise Monthly Budgeting**:
+  - Set customized monthly spending limits for each category (Housing, Groceries, Dining, Utilities, Subscriptions, etc.)
+  - Real-time progress bars with dynamic status indicators:
+    - 🟢 **Under Budget** (<80% spent)
+    - 🟡 **Warning Threshold** (80–100% spent)
+    - 🔴 **Exceeded Budget** (>100% spent)
+  - Custom Category Creator: Choose custom icons, colors, and types (Income vs Expense)
+
+- **📝 Transaction Ledger**:
+  - Full-text instant search across descriptions, notes, and tags
+  - Multi-criteria filtering by Type, Category, and Date (This Month, Last Month, Custom Date Range)
+  - Sorting by Date and Amount
+  - Bulk selection with batch delete
+  - Pagination with configurable page sizes
+
+- **📈 Visual Analytics & Insights**:
+  - Multi-month Income vs Expense comparative bar charts
+  - Category spending distributions
+  - Financial health scoring
+
+- **📄 Statement & Report Studio**:
+  - Client-side 1-click **PDF Statement Generator** (`jspdf` + `jspdf-autotable`) with styled headers and transaction tables
+  - CSV export for Excel / Google Sheets
+  - Full JSON Backup & Restore for seamless device migrations
+
+- **🌍 Multi-Currency & Theming**:
+  - Multi-currency support: USD (`$`), EUR (`€`), GBP (`£`), INR (`₹`), JPY (`¥`), CAD (`CA$`), AUD (`AU$`), SGD (`S$`)
+  - Dark Mode (`#080c14`) and Light Mode (`#f8fafc`) with instant CSS variable switching
+  - Pre-loaded with a realistic 4-month sample dataset
 
 ---
 
-## 🏗️ Architecture & Technology Stack
+## 🏗️ System Architecture
 
-| Layer | Technology |
-| :--- | :--- |
-| **Frontend** | React 18, Tailwind CSS v4, Lucide Icons, Vite |
-| **Backend** | Python 3.9+, FastAPI, WebSockets, AsyncIO |
-| **Browser Automation** | Playwright + Chromium (with resilient HTTP fallback) |
-| **Multi-Agent Orchestration** | Autonomous Planner, Researcher, Verifier, Reporter Engine |
-| **LLM Reasoning** | Pluggable (OpenAI GPT-4o, Google Gemini, Anthropic Claude, Ollama, Heuristic Engine) |
-| **Verification Engine** | Cross-Source Corroboration & Discrepancy Detection |
-| **Memory** | In-Memory TF-IDF Semantic Embeddings & Entity Store |
-| **Reporting & Export** | jsPDF, jsPDF-AutoTable, Markdown, JSON |
-
----
-
-## ⚡ Quick Start & Installation
-
-### 1. Backend Setup
-
-```bash
-cd backend
-# Create virtual environment
-python3 -m venv venv
-source venv/bin/activate
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Install Playwright browser
-playwright install chromium
-
-# Launch FastAPI backend server
-uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+```
++-------------------------------------------------------------------------------+
+|                             CLIENT / USER BROWSER                             |
+|                                                                               |
+|  +-------------------------------------------------------------------------+  |
+|  |                           React 18 SPA Layer                            |  |
+|  |  +------------------+  +-------------------+  +----------------------+  |  |
+|  |  |  Dashboard Page  |  | Transactions Page |  |   Analytics Page     |  |  |
+|  |  +------------------+  +-------------------+  +----------------------+  |  |
+|  |  |   Budgets Page   |  |   Reports Studio  |  |   Settings Page      |  |  |
+|  |  +------------------+  +-------------------+  +----------------------+  |  |
+|  +-------------------------------------------------------------------------+  |
+|                                      │                                        |
+|  +-----------------------------------▼-------------------------------------+  |
+|  |                     ExpenseContext (State Engine)                       |  |
+|  |  - Real-time Balance & Savings Rate Calculations                        |  |
+|  |  - Categorization & Budget Limit Threshold Watcher                      |  |
+|  |  - Multi-Currency & Locale Formatter (USD, EUR, GBP, INR, JPY, etc.)     |  |
+|  |  - Recharts Visual Data Aggregators                                     |  |
+|  |  - jsPDF / AutoTable Client PDF Rendering Engine                        |  |
+|  |  - CSV & JSON Backup Serializer                                         |  |
+|  +-------------------------------------------------------------------------+  |
+|                                      │                                        |
+|  +-----------------------------------▼-------------------------------------+  |
+|  |                   Local Persistence (localStorage)                      |  |
+|  |  - Instant offline availability with automatic schema migration        |  |
+|  +-------------------------------------------------------------------------+  |
++-------------------------------------------------------------------------------+
+                                       │ (Optional REST Sync)
+                                       ▼
++-------------------------------------------------------------------------------+
+|                       BACKEND REST SERVICE (FastAPI)                          |
+|  - SQLite / SQLAlchemy Models: CategoryModel, TransactionModel, UserSettings |
+|  - REST Endpoints: /api/transactions, /api/categories, /api/analytics,      |
+|    /api/reports                                                               |
++-------------------------------------------------------------------------------+
 ```
 
-The backend server runs on `http://localhost:8000`. API docs are available at `http://localhost:8000/docs`.
+---
 
-### 2. Frontend Setup
+## 🛠️ Quick Start
 
+### 1. Frontend Setup (React + Vite)
 ```bash
 cd frontend
-# Install npm dependencies
 npm install
-
-# Start Vite development server
 npm run dev
 ```
+Open **http://localhost:3000** in your browser.
 
-The frontend dashboard runs on `http://localhost:3000`.
-
----
-
-## 🧪 Testing
-
-Run the automated backend test suite:
-
+### 2. Backend Setup (FastAPI - Optional)
 ```bash
-# Run unit & component tests
-backend/venv/bin/python3 backend/tests/test_browsermind.py
-
-# Run full end-to-end agent loop test
-backend/venv/bin/python3 backend/tests/test_e2e_agent.py
+cd backend
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
+Interactive API documentation will be available at **http://localhost:8000/docs**.
 
 ---
 
-## 🔒 Safety & Governance
+## 📱 Mobile APK & PWA Installation
+- **PWA**: Open in mobile Safari or Chrome and tap **Add to Home Screen**.
+- **Android APK**: Capacitor Android configuration is included in `frontend/android`. Run `./build-apk.sh` to generate the debug APK.
 
-BrowserMind implements 3 configurable safety levels:
-- **Strict**: Requires human confirmation for all interactive DOM clicks, form submissions, and external actions.
-- **Balanced (Default)**: Automatically approves read-only navigation while intercepting authentication, payment gateways, and destructive operations.
-- **Autonomous**: Maximizes speed for purely non-destructive research tasks.
-
----
-
-## 📄 License
-
-MIT License.

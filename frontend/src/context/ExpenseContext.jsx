@@ -6,10 +6,10 @@ const ExpenseContext = createContext(null)
 
 // Default Currencies
 export const CURRENCIES = [
+  { code: 'INR', symbol: '₹', name: 'Indian Rupee', locale: 'en-IN' },
   { code: 'USD', symbol: '$', name: 'US Dollar', locale: 'en-US' },
   { code: 'EUR', symbol: '€', name: 'Euro', locale: 'de-DE' },
   { code: 'GBP', symbol: '£', name: 'British Pound', locale: 'en-GB' },
-  { code: 'INR', symbol: '₹', name: 'Indian Rupee', locale: 'en-IN' },
   { code: 'JPY', symbol: '¥', name: 'Japanese Yen', locale: 'ja-JP' },
   { code: 'CAD', symbol: 'CA$', name: 'Canadian Dollar', locale: 'en-CA' },
   { code: 'AUD', symbol: 'AU$', name: 'Australian Dollar', locale: 'en-AU' },
@@ -27,18 +27,19 @@ export const DEFAULT_CATEGORIES = [
   { id: 'cat_other_income', name: 'Other Income', type: 'income', icon: 'PlusCircle', color: '#14b8a6', budget: 0 },
 
   // Expense Categories
-  { id: 'cat_housing', name: 'Housing & Rent', type: 'expense', icon: 'Home', color: '#f43f5e', budget: 1500 },
-  { id: 'cat_groceries', name: 'Groceries & Supermarket', type: 'expense', icon: 'ShoppingCart', color: '#f97316', budget: 500 },
-  { id: 'cat_dining', name: 'Dining Out & Cafes', type: 'expense', icon: 'Utensils', color: '#fb923c', budget: 350 },
-  { id: 'cat_transport', name: 'Transportation & Fuel', type: 'expense', icon: 'Car', color: '#eab308', budget: 250 },
-  { id: 'cat_utilities', name: 'Utilities & Internet', type: 'expense', icon: 'Zap', color: '#84cc16', budget: 200 },
-  { id: 'cat_entertainment', name: 'Entertainment & Gaming', type: 'expense', icon: 'Film', color: '#a855f7', budget: 180 },
-  { id: 'cat_health', name: 'Healthcare & Fitness', type: 'expense', icon: 'HeartPulse', color: '#06b6d4', budget: 150 },
-  { id: 'cat_shopping', name: 'Shopping & Apparel', type: 'expense', icon: 'ShoppingBag', color: '#ec4899', budget: 300 },
-  { id: 'cat_education', name: 'Education & Courses', type: 'expense', icon: 'GraduationCap', color: '#6366f1', budget: 120 },
-  { id: 'cat_travel', name: 'Travel & Vacations', type: 'expense', icon: 'Plane', color: '#38bdf8', budget: 400 },
-  { id: 'cat_subscriptions', name: 'Subscriptions & Software', type: 'expense', icon: 'Repeat', color: '#d946ef', budget: 80 },
-  { id: 'cat_misc', name: 'Miscellaneous', type: 'expense', icon: 'Tag', color: '#64748b', budget: 100 },
+  { id: 'cat_housing', name: 'Housing & Rent', type: 'expense', icon: 'Home', color: '#FF3B30', budget: 0 },
+  { id: 'cat_emi_loans', name: 'EMI & Loans', type: 'expense', icon: 'Landmark', color: '#6366f1', budget: 0 },
+  { id: 'cat_groceries', name: 'Groceries & Supermarket', type: 'expense', icon: 'ShoppingCart', color: '#FF9500', budget: 0 },
+  { id: 'cat_dining', name: 'Dining Out & Cafes', type: 'expense', icon: 'Utensils', color: '#fb923c', budget: 0 },
+  { id: 'cat_transport', name: 'Transportation & Fuel', type: 'expense', icon: 'Car', color: '#eab308', budget: 0 },
+  { id: 'cat_utilities', name: 'Utilities & Internet', type: 'expense', icon: 'Zap', color: '#84cc16', budget: 0 },
+  { id: 'cat_entertainment', name: 'Entertainment & Gaming', type: 'expense', icon: 'Film', color: '#af52de', budget: 0 },
+  { id: 'cat_health', name: 'Healthcare & Fitness', type: 'expense', icon: 'HeartPulse', color: '#5AC8FA', budget: 0 },
+  { id: 'cat_shopping', name: 'Shopping & Apparel', type: 'expense', icon: 'ShoppingBag', color: '#ff2d55', budget: 0 },
+  { id: 'cat_education', name: 'Education & Courses', type: 'expense', icon: 'GraduationCap', color: '#007AFF', budget: 0 },
+  { id: 'cat_travel', name: 'Travel & Vacations', type: 'expense', icon: 'Plane', color: '#38bdf8', budget: 0 },
+  { id: 'cat_subscriptions', name: 'Subscriptions & Software', type: 'expense', icon: 'Repeat', color: '#d946ef', budget: 0 },
+  { id: 'cat_misc', name: 'Miscellaneous', type: 'expense', icon: 'Tag', color: '#8e8e93', budget: 0 },
 ]
 
 // Generate realistic sample transactions spanning the current and previous 3 months
@@ -78,9 +79,9 @@ export const generateDemoTransactions = () => {
       type: 'income',
       categoryId: 'cat_freelance',
       date: formatD(14),
-      paymentMethod: 'UPI / Direct',
-      tags: ['Design', 'Client'],
-      notes: 'Mobile app UI redesign deliverable',
+      paymentMethod: 'PayPal',
+      tags: ['Side Hustle', 'Client'],
+      notes: 'Design system consulting milestone',
       recurring: false,
     })
 
@@ -239,33 +240,67 @@ export const generateDemoTransactions = () => {
 export function ExpenseProvider({ children }) {
   // Theme state
   const [theme, setThemeState] = useState(() => {
-    return localStorage.getItem('spendpulse_theme') || 'dark'
+    return localStorage.getItem('spendpulse_theme') || 'light'
   })
 
-  // Currency state
+  // Currency state (defaults to Indian Rupee - ₹)
   const [currency, setCurrencyState] = useState(() => {
+    if (!localStorage.getItem('spendpulse_currency_default_inr_v1')) {
+      localStorage.setItem('spendpulse_currency_default_inr_v1', 'true')
+      const inrCurrency = CURRENCIES.find((c) => c.code === 'INR') || CURRENCIES[0]
+      localStorage.setItem('spendpulse_currency', JSON.stringify(inrCurrency))
+      return inrCurrency
+    }
     const saved = localStorage.getItem('spendpulse_currency')
     return saved ? JSON.parse(saved) : CURRENCIES[0]
   })
 
   // Categories state
   const [categories, setCategories] = useState(() => {
+    if (!localStorage.getItem('spendpulse_cleared_budgets_v2')) {
+      localStorage.setItem('spendpulse_cleared_budgets_v2', 'true')
+      const resetCats = DEFAULT_CATEGORIES.map((c) => ({ ...c, budget: 0 }))
+      localStorage.setItem('spendpulse_categories', JSON.stringify(resetCats))
+      return resetCats
+    }
     const saved = localStorage.getItem('spendpulse_categories')
-    return saved ? JSON.parse(saved) : DEFAULT_CATEGORIES
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved)
+        if (Array.isArray(parsed)) {
+          if (!parsed.some((c) => c.id === 'cat_emi_loans' || c.name === 'EMI & Loans')) {
+            const emiCat = DEFAULT_CATEGORIES.find((c) => c.id === 'cat_emi_loans')
+            if (emiCat) {
+              parsed.push(emiCat)
+              localStorage.setItem('spendpulse_categories', JSON.stringify(parsed))
+            }
+          }
+          return parsed
+        }
+      } catch (e) {
+        console.error('Error parsing categories', e)
+      }
+    }
+    return DEFAULT_CATEGORIES
   })
 
   // Transactions state
   const [transactions, setTransactions] = useState(() => {
+    if (!localStorage.getItem('spendpulse_cleared_v2')) {
+      localStorage.setItem('spendpulse_cleared_v2', 'true')
+      localStorage.setItem('spendpulse_transactions', JSON.stringify([]))
+      return []
+    }
     const saved = localStorage.getItem('spendpulse_transactions')
     if (saved) {
       try {
         const parsed = JSON.parse(saved)
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed
+        if (Array.isArray(parsed)) return parsed
       } catch (e) {
         console.error('Error parsing stored transactions', e)
       }
     }
-    return generateDemoTransactions()
+    return []
   })
 
   // Synchronize theme attribute to DOM
