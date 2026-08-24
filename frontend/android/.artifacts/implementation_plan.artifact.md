@@ -1,27 +1,37 @@
-# Fix Frame Resolution Issue
+# Implementation Plan: Prepare for Google Play Store Upload
 
-The user reported a "frame resolution" issue. Based on the UI inspection and logs, the app is currently not using the full screen (edge-to-edge), leaving black bars in the status and navigation bar areas. Additionally, the `targetSdkVersion` is set to 36 (Android 16), which is currently in preview and may cause unexpected behavior with window insets and resolution reporting.
+This plan outlines the steps to prepare the Android app for publication on the Google Play Store, including versioning, code optimization, and signing configuration.
 
 ## Proposed Changes
 
-### Android Configuration
+### Android Build Configuration
 
-#### [MODIFY] [variables.gradle](file:///Users/pallabruidas/Documents/mejor project/frontend/android/variables.gradle)
-- Lower `compileSdkVersion` and `targetSdkVersion` to 35 (Android 15) to ensure stability with current Capacitor and Android libraries.
+#### [MODIFY] [build.gradle](file:///Users/pallabruidas/Documents/mejor project/frontend/android/app/build.gradle)
+- Enable code minification (R8) and resource shrinking for the release build to reduce app size and protect source code.
+- Implement a signing configuration that securely loads credentials from a local properties file.
 
-#### [MODIFY] [MainActivity.java](file:///Users/pallabruidas/Documents/mejor project/frontend/android/app/src/main/java/com/spendpulse/app/MainActivity.java)
-- Enable Edge-to-Edge support using `androidx.activity.EdgeToEdge`.
-- Configure the window to allow content to flow behind the status and navigation bars.
-- Set `windowLayoutInDisplayCutoutMode` to `LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES` to utilize the notch area.
+#### [NEW] [keystore.properties](file:///Users/pallabruidas/Documents/mejor project/frontend/android/keystore.properties)
+- Create a template file for signing credentials. This file **MUST NOT** be committed to version control.
 
-#### [MODIFY] [styles.xml](file:///Users/pallabruidas/Documents/mejor project/frontend/android/app/src/main/res/values/styles.xml)
-- Update `AppTheme` to be more compatible with edge-to-edge.
+#### [MODIFY] [.gitignore](file:///Users/pallabruidas/Documents/mejor project/frontend/android/.gitignore)
+- Add `keystore.properties` and `*.jks` to the ignore list to prevent accidental leakage of signing keys.
+
+### Task Orchestration
+1.  **Update Versioning**: Increment `versionCode` and `versionName` in `app/build.gradle` to ensure the Play Store accepts the upload.
+2.  **Generate Keystore**: Provide the command to generate a new Java Keystore (JKS) file.
+3.  **Build Bundle**: Generate the signed Android App Bundle (AAB).
+
+## User Review Required
+
+> [!IMPORTANT]
+> You will need to manually run the `keytool` command in your terminal to generate the keystore file. This ensures you can securely set your own passwords without sharing them in the chat.
+
+> [!WARNING]
+> Once the keystore is generated, **BACK IT UP** in a safe place (e.g., a password manager or secure vault). If you lose this key, you will not be able to update your app on the Play Store.
+
+## Open Questions
+- What `versionCode` (integer) and `versionName` (string) would you like to use for this release? (e.g., Code: 1, Name: "1.0.0")
 
 ## Verification Plan
-
-### Automated Tests
-- Build the project using `./gradlew assembleDebug`.
-
-### Manual Verification
-- Deploy to the device and verify that the app content occupies the full screen, including the status bar and navigation bar areas.
-- Verify that the layout inside the WebView correctly adapts to the new full-screen resolution.
+- Build the release app bundle using `./gradlew :app:bundleRelease`.
+- Verify that the resulting `.aab` file is generated in `app/build/outputs/bundle/release/`.
